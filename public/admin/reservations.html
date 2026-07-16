@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestion des réservations — Admin</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+</head>
+<body data-admin="reservations">
+<div class="d-flex">
+  <div class="sidebar-admin flex-shrink-0" id="sidebar" style="width:250px"></div>
+  <div class="flex-grow-1 p-4">
+    <h2 class="titre-section">Gestion des réservations</h2>
+
+    <div class="mb-3">
+      <div class="btn-group" role="group" id="filtres-statut">
+        <button class="btn btn-outline-primary active" data-filtre="">Toutes</button>
+        <button class="btn btn-outline-primary" data-filtre="en_attente">En attente</button>
+        <button class="btn btn-outline-primary" data-filtre="confirmee">Confirmées</button>
+        <button class="btn btn-outline-primary" data-filtre="refusee">Refusées</button>
+        <button class="btn btn-outline-primary" data-filtre="annulee">Annulées</button>
+      </div>
+    </div>
+
+    <div class="carte-recherche">
+      <table class="table align-middle">
+        <thead class="table-light">
+          <tr><th>#</th><th>Client</th><th>Voyage</th><th>Voyageurs</th><th>Montant</th><th>Paiement</th><th>Statut</th><th>Réservée le</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="corps-reservations"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/app.js"></script>
+<script src="/admin/admin.js"></script>
+<script>
+let toutes = [];
+let filtreActif = '';
+
+window.initAdmin = async () => {
+  document.querySelectorAll('#filtres-statut button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#filtres-statut button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    filtreActif = b.dataset.filtre;
+    afficher();
+  }));
+  const { reservations } = await api('/api/admin/reservations');
+  toutes = reservations;
+  afficher();
+};
+
+function afficher() {
+  const lignes = filtreActif ? toutes.filter(r => r.statut === filtreActif) : toutes;
+  document.getElementById('corps-reservations').innerHTML = lignes.length ? lignes.map(r => `
+    <tr>
+      <td>${r.id}</td>
+      <td class="small">${echap(r.client_prenom)} ${echap(r.client_nom)}<br><span class="text-muted">${echap(r.client_email)}</span></td>
+      <td class="small">${echap(r.titre)}<br><span class="text-muted"><i class="bi bi-geo-alt me-1"></i>${echap(r.destination_nom)}</span></td>
+      <td>${r.nb_voyageurs}</td>
+      <td class="prix fs-6">${fmtPrix(r.montant_total)}</td>
+      <td class="small">${r.paiement_reference
+        ? `<span class="${r.paiement_statut === 'rembourse' ? 'text-warning' : 'text-success'}">
+             <i class="bi bi-${r.paiement_statut === 'rembourse' ? 'arrow-counterclockwise' : 'check-circle'} me-1"></i>${r.paiement_statut === 'rembourse' ? 'Remboursé' : 'Payé'}</span><br>
+           <span class="text-muted">${echap(r.paiement_reference)}</span>`
+        : '<span class="text-muted">Non payé</span>'}</td>
+      <td><span class="badge-statut statut-${r.statut}">${LIBELLES_STATUT[r.statut]}</span></td>
+      <td class="small">${fmtDate(r.cree_le)}</td>
+      <td>
+        ${r.statut === 'en_attente' ? `
+          <button class="btn btn-sm btn-outline-success" title="Valider" onclick="changerStatut(${r.id}, 'confirmee')"><i class="bi bi-check-lg"></i></button>
+          <button class="btn btn-sm btn-outline-danger" title="Refuser" onclick="changerStatut(${r.id}, 'refusee')"><i class="bi bi-x-lg"></i></button>` : ''}
+        ${r.statut === 'confirmee' ? `
+          <button class="btn btn-sm btn-outline-warning" title="Annuler (avec remboursement)" onclick="changerStatut(${r.id}, 'annulee')"><i class="bi bi-arrow-counterclockwise"></i></button>` : ''}
+      </td>
+    </tr>`).join('')
+    : '<tr><td colspan="9" class="text-center text-muted py-4">Aucune réservation pour ce filtre.</td></tr>';
+}
+
+async function changerStatut(id, statut) {
+  const libelles = { confirmee: 'valider', refusee: 'refuser', annulee: 'annuler (et rembourser)' };
+  if (!confirm(`Voulez-vous vraiment ${libelles[statut]} la réservation n°${id} ?`)) return;
+  try {
+    await api(`/api/admin/reservations/${id}/statut`, { method: 'PUT', body: { statut } });
+    notifier('Statut mis à jour');
+    const { reservations } = await api('/api/admin/reservations');
+    toutes = reservations;
+    afficher();
+  } catch (err) { notifier(err.message, 'danger'); }
+}
+</script>
+</body>
+</html>

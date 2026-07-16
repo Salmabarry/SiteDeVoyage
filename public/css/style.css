@@ -1,0 +1,201 @@
+/* ============================================
+   SITE VOYAGE — Feuille de style principale
+   Palette : bleu voyage, blanc, orange (actions)
+   ============================================ */
+:root {
+  --bleu-voyage: #0d5bd1;
+  --bleu-fonce: #083b8a;
+  --bleu-clair: #e8f1ff;
+  --orange-action: #ff7a00;
+  --orange-hover: #e56d00;
+  --gris-texte: #4a5568;
+  --radius: 14px;
+  --ombre: 0 10px 30px rgba(8, 59, 138, .12);
+}
+
+body {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  color: #1a202c;
+  background: #fafcff;
+}
+
+/* ---------- Navbar ---------- */
+.navbar-voyage {
+  background: linear-gradient(90deg, var(--bleu-fonce), var(--bleu-voyage));
+}
+.navbar-voyage .nav-link { color: rgba(255,255,255,.85); font-weight: 500; }
+.navbar-voyage .nav-link:hover, .navbar-voyage .nav-link.active { color: #fff; }
+.navbar-voyage .navbar-brand { color: #fff; font-weight: 700; letter-spacing: .5px; }
+
+/* ---------- Boutons ---------- */
+.btn-action {
+  background: var(--orange-action);
+  border: none;
+  color: #fff;
+  font-weight: 600;
+  border-radius: 50px;
+  padding: .6rem 1.6rem;
+  transition: transform .2s ease, background .2s ease, box-shadow .2s ease;
+}
+.btn-action:hover {
+  background: var(--orange-hover);
+  color: #fff;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(255, 122, 0, .35);
+}
+.btn-bleu {
+  background: var(--bleu-voyage);
+  border: none;
+  color: #fff;
+  font-weight: 600;
+  border-radius: 50px;
+  padding: .6rem 1.6rem;
+  transition: transform .2s ease, background .2s ease;
+}
+.btn-bleu:hover { background: var(--bleu-fonce); color: #fff; transform: translateY(-2px); }
+
+/* ---------- Bannière d'accueil ---------- */
+.hero {
+  min-height: 520px;
+  background:
+    linear-gradient(rgba(8, 59, 138, .55), rgba(8, 59, 138, .55)),
+    url('https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=1600&q=80') center/cover;
+  display: flex;
+  align-items: center;
+  color: #fff;
+}
+.hero h1 { font-size: clamp(2rem, 5vw, 3.4rem); font-weight: 800; }
+.hero p { font-size: 1.15rem; opacity: .95; }
+
+/* ---------- Carte de recherche ---------- */
+.carte-recherche {
+  background: #fff;
+  border-radius: var(--radius);
+  box-shadow: var(--ombre);
+  padding: 1.5rem;
+}
+
+/* ---------- Cartes destinations / offres ---------- */
+.carte-item {
+  border: none;
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(8, 59, 138, .08);
+  transition: transform .3s ease, box-shadow .3s ease;
+  height: 100%;
+}
+.carte-item:hover { transform: translateY(-8px); box-shadow: var(--ombre); }
+.carte-item img { height: 210px; object-fit: cover; width: 100%; }
+.badge-type {
+  background: var(--bleu-clair);
+  color: var(--bleu-voyage);
+  font-weight: 600;
+  border-radius: 50px;
+  padding: .35rem .9rem;
+  font-size: .78rem;
+  text-transform: capitalize;
+}
+.prix { color: var(--orange-action); font-weight: 800; font-size: 1.25rem; }
+
+/* ---------- Titres de section ---------- */
+.titre-section {
+  font-weight: 800;
+  color: var(--bleu-fonce);
+  position: relative;
+  display: inline-block;
+  margin-bottom: 2rem;
+}
+.titre-section::after {
+  content: '';
+  position: absolute;
+  left: 0; bottom: -8px;
+  width: 55px; height: 4px;
+  border-radius: 4px;
+  background: var(--orange-action);
+}
+
+/* ---------- Avis ---------- */
+.carte-avis {
+  background: #fff;
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  box-shadow: 0 4px 16px rgba(8, 59, 138, .08);
+  height: 100%;
+}
+.etoiles { color: #ffb400; }
+
+/* ---------- Statuts de réservation ---------- */
+.statut-en_attente { background: #fff3cd; color: #856404; }
+.statut-confirmee  { background: #d4edda; color: #155724; }
+.statut-refusee    { background: #f8d7da; color: #721c24; }
+.statut-annulee    { background: #e2e3e5; color: #41464b; }
+.badge-statut { border-radius: 50px; padding: .35rem .9rem; font-size: .8rem; font-weight: 600; }
+
+/* ---------- Espace admin ---------- */
+.sidebar-admin {
+  background: var(--bleu-fonce);
+  min-height: 100vh;
+  color: #fff;
+}
+.sidebar-admin a {
+  color: rgba(255,255,255,.8);
+  text-decoration: none;
+  display: block;
+  padding: .8rem 1.2rem;
+  border-radius: 8px;
+  margin-bottom: .3rem;
+  transition: background .2s;
+}
+.sidebar-admin a:hover, .sidebar-admin a.active { background: rgba(255,255,255,.12); color: #fff; }
+.carte-stat {
+  background: #fff;
+  border-radius: var(--radius);
+  padding: 1.4rem;
+  box-shadow: 0 4px 16px rgba(8, 59, 138, .08);
+  border-left: 5px solid var(--bleu-voyage);
+}
+.carte-stat .valeur { font-size: 1.9rem; font-weight: 800; color: var(--bleu-fonce); }
+
+/* ---------- Footer ---------- */
+.footer-voyage {
+  background: var(--bleu-fonce);
+  color: rgba(255,255,255,.8);
+  padding: 3rem 0 1.5rem;
+  margin-top: 4rem;
+}
+.footer-voyage a { color: rgba(255,255,255,.7); text-decoration: none; }
+.footer-voyage a:hover { color: #fff; }
+
+/* ---------- Divers ---------- */
+.section-claire { background: var(--bleu-clair); }
+.img-detail { border-radius: var(--radius); object-fit: cover; width: 100%; max-height: 420px; }
+.galerie-photo { border-radius: 10px; object-fit: cover; height: 140px; width: 100%; cursor: pointer; transition: opacity .2s; }
+.galerie-photo:hover { opacity: .85; }
+
+/* ---------- Bouton WhatsApp flottant ---------- */
+.bouton-whatsapp {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 1050;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: #25d366;           /* vert officiel WhatsApp */
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.9rem;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .3);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.bouton-whatsapp:hover {
+  color: #fff;
+  transform: scale(1.12);
+  box-shadow: 0 10px 24px rgba(37, 211, 102, .5);
+}
+
+@media print {
+  .navbar-voyage, .footer-voyage, .no-print, .bouton-whatsapp { display: none !important; }
+}

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offres de voyage — ÉvasionVoyage</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+</head>
+<body data-page="offres">
+<div id="navbar"></div>
+
+<div class="container py-5">
+  <h1 class="titre-section">Offres de voyage</h1>
+
+  <!-- Recherche multicritères -->
+  <div class="carte-recherche mb-4">
+    <form id="form-recherche" class="row g-3">
+      <div class="col-md-2"><input class="form-control" name="pays" placeholder="Pays"></div>
+      <div class="col-md-2"><input class="form-control" name="ville" placeholder="Ville"></div>
+      <div class="col-md-2">
+        <label class="form-label small mb-0 text-muted">Départ après le</label>
+        <input class="form-control" name="date_depart" type="date">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-0 text-muted">Retour avant le</label>
+        <input class="form-control" name="date_retour" type="date">
+      </div>
+      <div class="col-md-2"><input class="form-control" name="budget" type="number" min="0" placeholder="Budget FCFA/pers."></div>
+      <div class="col-md-2"><input class="form-control" name="voyageurs" type="number" min="1" placeholder="Nb voyageurs"></div>
+      <div class="col-md-3">
+        <select class="form-select" name="type">
+          <option value="">Tous les types de voyage</option>
+          <option value="vacances">Vacances</option>
+          <option value="affaires">Affaires</option>
+          <option value="aventure">Aventure</option>
+          <option value="famille">Famille</option>
+          <option value="luxe">Luxe</option>
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button class="btn btn-action flex-fill text-nowrap" type="submit"><i class="bi bi-search me-1"></i>Rechercher</button>
+        <button class="btn btn-outline-secondary rounded-pill" type="button" id="btn-reinitialiser">Réinitialiser</button>
+      </div>
+    </form>
+  </div>
+
+  <p class="text-muted small" id="compteur-resultats"></p>
+  <div class="row g-4" id="liste-offres"></div>
+</div>
+
+<div id="footer"></div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/app.js"></script>
+<script>
+window.initPage = () => {
+  const form = document.getElementById('form-recherche');
+
+  // Suggestions de pays et de villes pendant la saisie
+  ajouterSuggestionsRecherche(form);
+
+  // Pré-remplit le formulaire depuis l'URL (recherche lancée depuis l'accueil)
+  const params = new URLSearchParams(window.location.search);
+  params.forEach((v, k) => { if (form.elements[k]) form.elements[k].value = v; });
+
+  form.addEventListener('submit', (e) => { e.preventDefault(); rechercher(); });
+  document.getElementById('btn-reinitialiser').addEventListener('click', () => {
+    form.reset();
+    rechercher();
+  });
+  rechercher();
+
+  async function rechercher() {
+    const qs = new URLSearchParams();
+    new FormData(form).forEach((v, k) => { if (v) qs.set(k, v); });
+    history.replaceState(null, '', '/offres.html' + (qs.toString() ? '?' + qs : ''));
+
+    const { offres } = await api('/api/offres?' + qs.toString());
+    document.getElementById('compteur-resultats').textContent =
+      offres.length + ' offre(s) trouvée(s)';
+    document.getElementById('liste-offres').innerHTML = offres.length ? offres.map(o => `
+      <div class="col-md-6 col-lg-4">
+        <div class="card carte-item">
+          <img src="${echap(o.image || o.destination_image)}" alt="${echap(o.titre)}" onerror="${imgFallback}">
+          <div class="card-body">
+            <div class="d-flex justify-content-between">
+              <span class="badge-type">${echap(o.type_voyage)}</span>
+              <span class="small text-muted"><i class="bi bi-people me-1"></i>${o.places_disponibles} places</span>
+            </div>
+            <h5 class="card-title mt-2">${echap(o.titre)}</h5>
+            <p class="text-muted small mb-1"><i class="bi bi-geo-alt me-1"></i>${echap(o.ville || '')}, ${echap(o.pays)}</p>
+            <p class="text-muted small"><i class="bi bi-calendar3 me-1"></i>${fmtDate(o.date_depart)} → ${fmtDate(o.date_retour)}</p>
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="prix">${fmtPrix(o.prix_par_personne)}<small class="text-muted fs-6">/pers.</small></span>
+              <a href="/offre.html?id=${o.id}" class="btn btn-action btn-sm">Détails</a>
+            </div>
+          </div>
+        </div>
+      </div>`).join('')
+      : '<div class="col-12"><div class="alert alert-info">Aucune offre ne correspond à vos critères. Essayez d\'élargir votre recherche.</div></div>';
+  }
+};
+</script>
+</body>
+</html>

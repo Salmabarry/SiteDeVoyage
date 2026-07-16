@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ÉvasionVoyage — Réservez le voyage de vos rêves</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+</head>
+<body data-page="accueil">
+<div id="navbar"></div>
+
+<!-- Bannière -->
+<header class="hero">
+  <div class="container">
+    <div class="row">
+      <div class="col-lg-8">
+        <h1>Le monde vous attend.<br>Partez à sa découverte ✈️</h1>
+        <p class="mb-4">Des centaines de destinations, des offres pour tous les budgets et une réservation 100 % en ligne, simple et sécurisée.</p>
+        <a href="/offres.html" class="btn btn-action btn-lg me-2">Voir les offres</a>
+        <a href="/destinations.html" class="btn btn-outline-light btn-lg rounded-pill">Explorer les destinations</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- Barre de recherche -->
+<div class="container" style="margin-top:-60px; position:relative; z-index:10;">
+  <div class="carte-recherche">
+    <h5 class="mb-3"><i class="bi bi-search me-2 text-primary"></i>Rechercher un voyage</h5>
+    <form id="form-recherche" class="row g-3">
+      <div class="col-md-2"><input class="form-control" name="pays" placeholder="Pays"></div>
+      <div class="col-md-2"><input class="form-control" name="date_depart" type="date" title="Date de départ"></div>
+      <div class="col-md-2"><input class="form-control" name="budget" type="number" min="0" placeholder="Budget max FCFA/pers."></div>
+      <div class="col-md-2"><input class="form-control" name="voyageurs" type="number" min="1" placeholder="Voyageurs"></div>
+      <div class="col-md-2">
+        <select class="form-select" name="type">
+          <option value="">Type de voyage</option>
+          <option value="vacances">Vacances</option>
+          <option value="affaires">Affaires</option>
+          <option value="aventure">Aventure</option>
+          <option value="famille">Famille</option>
+          <option value="luxe">Luxe</option>
+        </select>
+      </div>
+      <div class="col-md-2 d-grid">
+        <button class="btn btn-action text-nowrap" type="submit"><i class="bi bi-search me-1"></i>Rechercher</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Destinations vedettes -->
+<section class="container py-5 mt-4">
+  <h2 class="titre-section">Destinations populaires</h2>
+  <div class="row g-4" id="liste-destinations"></div>
+  <div class="text-center mt-4">
+    <a href="/destinations.html" class="btn btn-bleu">Toutes les destinations</a>
+  </div>
+</section>
+
+<!-- Offres du moment -->
+<section class="section-claire py-5">
+  <div class="container">
+    <h2 class="titre-section">Offres du moment</h2>
+    <div class="row g-4" id="liste-offres"></div>
+  </div>
+</section>
+
+<!-- Avis clients -->
+<section class="container py-5">
+  <h2 class="titre-section">Ils ont voyagé avec nous</h2>
+  <div class="row g-4" id="liste-avis"></div>
+</section>
+
+<!-- Bouton WhatsApp flottant : reste visible pendant le défilement -->
+<a href="https://wa.me/221771454928?text=Bonjour%20%C3%89vasionVoyage%2C%20je%20souhaite%20des%20informations"
+   class="bouton-whatsapp" target="_blank" rel="noopener" title="Écrivez-nous sur WhatsApp">
+  <i class="bi bi-whatsapp"></i>
+</a>
+
+<div id="footer"></div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/app.js"></script>
+<script>
+window.initPage = async () => {
+  // Suggestions de pays pendant la saisie
+  ajouterSuggestionsRecherche(document.getElementById('form-recherche'));
+
+  // Recherche → redirige vers la page offres avec les critères
+  document.getElementById('form-recherche').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const params = new URLSearchParams();
+    new FormData(e.target).forEach((v, k) => { if (v) params.set(k, v); });
+    window.location.href = '/offres.html?' + params.toString();
+  });
+
+  // Destinations vedettes (6 premières)
+  const { destinations } = await api('/api/destinations');
+  document.getElementById('liste-destinations').innerHTML = destinations.slice(0, 6).map(d => `
+    <div class="col-md-6 col-lg-4">
+      <a href="/destinations.html?id=${d.id}" class="text-decoration-none text-dark">
+        <div class="card carte-item">
+          <img src="${echap(d.image_principale)}" alt="${echap(d.nom)}" onerror="${imgFallback}">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center">
+              <h5 class="card-title mb-0">${echap(d.nom)}</h5>
+              ${d.note_moyenne ? `<span class="etoiles small">${etoiles(d.note_moyenne)}</span>` : ''}
+            </div>
+            <p class="text-muted small mb-1"><i class="bi bi-geo-alt me-1"></i>${echap(d.ville || '')}, ${echap(d.pays)}</p>
+            <span class="badge-type">${d.nb_offres} offre(s)</span>
+          </div>
+        </div>
+      </a>
+    </div>`).join('');
+
+  // Offres du moment (6 prochaines)
+  const { offres } = await api('/api/offres');
+  document.getElementById('liste-offres').innerHTML = offres.slice(0, 6).map(o => `
+    <div class="col-md-6 col-lg-4">
+      <div class="card carte-item">
+        <img src="${echap(o.image || o.destination_image)}" alt="${echap(o.titre)}" onerror="${imgFallback}">
+        <div class="card-body">
+          <span class="badge-type mb-2">${echap(o.type_voyage)}</span>
+          <h5 class="card-title mt-2">${echap(o.titre)}</h5>
+          <p class="text-muted small"><i class="bi bi-geo-alt me-1"></i>${echap(o.ville || '')}, ${echap(o.pays)}
+             · <i class="bi bi-calendar3 me-1"></i>${fmtDate(o.date_depart)}</p>
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="prix">${fmtPrix(o.prix_par_personne)}<small class="text-muted fs-6">/pers.</small></span>
+            <a href="/offre.html?id=${o.id}" class="btn btn-action btn-sm">Découvrir</a>
+          </div>
+        </div>
+      </div>
+    </div>`).join('');
+
+  // Avis récents : on prend les avis des 3 destinations les mieux notées
+  const notees = destinations.filter(d => d.note_moyenne).slice(0, 3);
+  const blocsAvis = [];
+  for (const d of notees) {
+    const detail = await api('/api/destinations/' + d.id);
+    for (const a of detail.avis.slice(0, 1)) {
+      blocsAvis.push(`
+        <div class="col-md-4">
+          <div class="carte-avis">
+            <div class="etoiles mb-2">${etoiles(a.note)}</div>
+            <p class="fst-italic">« ${echap(a.commentaire)} »</p>
+            <p class="small text-muted mb-0"><strong>${echap(a.prenom)} ${echap((a.nom || '').charAt(0))}.</strong> — ${echap(d.nom)}</p>
+          </div>
+        </div>`);
+    }
+  }
+  document.getElementById('liste-avis').innerHTML = blocsAvis.join('') ||
+    '<p class="text-muted">Aucun avis pour le moment.</p>';
+};
+</script>
+</body>
+</html>

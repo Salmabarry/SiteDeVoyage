@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Destinations — ÉvasionVoyage</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+</head>
+<body data-page="destinations">
+<div id="navbar"></div>
+
+<div class="container py-5">
+  <!-- Vue liste -->
+  <div id="vue-liste">
+    <h1 class="titre-section">Nos destinations</h1>
+    <div class="row g-4" id="liste-destinations"></div>
+  </div>
+
+  <!-- Vue détail (affichée quand ?id=...) -->
+  <div id="vue-detail" class="d-none"></div>
+</div>
+
+<div id="footer"></div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/app.js"></script>
+<script src="/js/paiement.js"></script>
+<script>
+window.initPage = async () => {
+  const id = new URLSearchParams(window.location.search).get('id');
+  if (id) return afficherDetail(id);
+
+  const { destinations } = await api('/api/destinations');
+  document.getElementById('liste-destinations').innerHTML = destinations.map(d => `
+    <div class="col-md-6 col-lg-4">
+      <a href="/destinations.html?id=${d.id}" class="text-decoration-none text-dark">
+        <div class="card carte-item">
+          <img src="${echap(d.image_principale)}" alt="${echap(d.nom)}" onerror="${imgFallback}">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center">
+              <h5 class="card-title mb-0">${echap(d.nom)}</h5>
+              ${d.note_moyenne ? `<span class="etoiles small">${etoiles(d.note_moyenne)}</span>` : ''}
+            </div>
+            <p class="text-muted small mb-2"><i class="bi bi-geo-alt me-1"></i>${echap(d.ville || '')}, ${echap(d.pays)}</p>
+            <p class="small text-secondary">${echap((d.description || '').substring(0, 110))}…</p>
+            <span class="badge-type">${d.nb_offres} offre(s) disponible(s)</span>
+          </div>
+        </div>
+      </a>
+    </div>`).join('');
+};
+
+async function afficherDetail(id) {
+  document.getElementById('vue-liste').classList.add('d-none');
+  const vue = document.getElementById('vue-detail');
+  vue.classList.remove('d-none');
+
+  const { destination: d, photos, avis, offres } = await api('/api/destinations/' + id);
+  document.title = d.nom + ' — ÉvasionVoyage';
+
+  // Tarif du sur mesure : le prix par personne le plus bas parmi les offres de la destination
+  const prixMinimum = offres.length ? Math.min(...offres.map(o => Number(o.prix_par_personne))) : null;
+
+  vue.innerHTML = `
+    <nav class="small mb-3"><a href="/destinations.html">Destinations</a> › ${echap(d.nom)}</nav>
+    <div class="row g-4 mb-4">
+      <div class="col-lg-7">
+        <img src="${echap(d.image_principale)}" class="img-detail" alt="${echap(d.nom)}" onerror="${imgFallback}">
+      </div>
+      <div class="col-lg-5">
+        <h1 class="titre-section">${echap(d.nom)}</h1>
+        <p class="text-muted"><i class="bi bi-geo-alt me-1"></i>${echap(d.ville || '')}, ${echap(d.pays)}</p>
+        <p>${echap(d.description || '')}</p>
+        <a href="/offres.html?pays=${encodeURIComponent(d.pays)}" class="btn btn-bleu mb-3">Voir les offres pour cette destination</a>
+
+        <!-- Voyage sur mesure : le client choisit ses propres dates -->
+        <div class="carte-recherche" id="bloc-sur-mesure">
+          <h5 class="mb-1"><i class="bi bi-calendar-heart me-2 text-primary"></i>Voyage sur mesure</h5>
+          <p class="small text-muted mb-3">Choisissez vous-même vos dates de départ et de retour.</p>
+          ${prixMinimum ? `
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label small mb-0">Départ</label>
+              <input type="date" id="sm-depart" class="form-control">
+            </div>
+            <div class="col-6">
+              <label class="form-label small mb-0">Retour</label>
+              <input type="date" id="sm-retour" class="form-control">
+            </div>
+            <div class="col-12">
+              <label class="form-label small mb-0">Nombre de voyageurs</label>
+              <input type="number" id="sm-voyageurs" class="form-control" value="1" min="1">
+            </div>
+          </div>
+          <p class="small text-muted mb-2">À partir de <span class="prix fs-6">${fmtPrix(prixMinimum)}</span>/personne
+            — Total : <strong id="sm-total">${fmtPrix(prixMinimum)}</strong></p>
+          ${utilisateurCourant && utilisateurCourant.role === 'admin'
+            ? `<button class="btn btn-secondary w-100" disabled><i class="bi bi-shield-lock me-1"></i>Réservation désactivée (compte admin)</button>`
+            : `<button class="btn btn-action w-100" id="btn-sur-mesure"><i class="bi bi-bag-check me-1"></i>Réserver à mes dates</button>`}`
+          : `<p class="small text-muted mb-0">Tarif sur demande pour cette destination — <a href="/contact.html">contactez-nous</a> pour un devis personnalisé.</p>`}
+        </div>
+      </div>
+    </div>
+
+    ${photos.length ? `
+    <h4 class="titre-section">Galerie photos</h4>
+    <div class="row g-3 mb-5">
+      ${photos.map(p => `
+        <div class="col-6 col-md-3">
+          <img src="${echap(p.url)}" class="galerie-photo" alt="${echap(p.legende || d.nom)}"
+               title="${echap(p.legende || '')}" onerror="${imgFallback}">
+        </div>`).join('')}
+    </div>` : ''}
+
+    <h4 class="titre-section">Offres disponibles</h4>
+    <div class="row g-4 mb-5">
+      ${offres.length ? offres.map(o => `
+        <div class="col-md-6 col-lg-4">
+          <div class="card carte-item">
+            <img src="${echap(o.image || d.image_principale)}" alt="${echap(o.titre)}" onerror="${imgFallback}">
+            <div class="card-body">
+              <span class="badge-type">${echap(o.type_voyage)}</span>
+              <h6 class="mt-2">${echap(o.titre)}</h6>
+              <p class="small text-muted"><i class="bi bi-calendar3 me-1"></i>${fmtDate(o.date_depart)} → ${fmtDate(o.date_retour)}</p>
+              <div class="d-flex justify-content-between align-items-center">
+                <span class="prix">${fmtPrix(o.prix_par_personne)}</span>
+                <a href="/offre.html?id=${o.id}" class="btn btn-action btn-sm">Réserver</a>
+              </div>
+            </div>
+          </div>
+        </div>`).join('') : '<p class="text-muted">Aucune offre disponible actuellement pour cette destination.</p>'}
+    </div>
+
+    <h4 class="titre-section">Avis des voyageurs</h4>
+    <div class="row g-4 mb-4" id="bloc-avis">
+      ${avis.length ? avis.map(a => `
+        <div class="col-md-6 col-lg-4">
+          <div class="carte-avis">
+            <div class="etoiles mb-2">${etoiles(a.note)}</div>
+            <p class="fst-italic small">« ${echap(a.commentaire || '')} »</p>
+            <p class="small text-muted mb-0"><strong>${echap(a.prenom)} ${echap((a.nom || '').charAt(0))}.</strong> — ${fmtDate(a.cree_le)}</p>
+          </div>
+        </div>`).join('') : '<p class="text-muted">Aucun avis pour le moment. Soyez le premier !</p>'}
+    </div>
+
+    <div class="carte-recherche col-lg-6">
+      <h5><i class="bi bi-chat-square-heart me-2 text-primary"></i>Donner mon avis</h5>
+      ${utilisateurCourant ? `
+      <form id="form-avis">
+        <div class="mb-2">
+          <label class="form-label small">Note</label>
+          <select class="form-select" name="note">
+            <option value="5">★★★★★ Excellent</option>
+            <option value="4">★★★★ Très bien</option>
+            <option value="3">★★★ Bien</option>
+            <option value="2">★★ Moyen</option>
+            <option value="1">★ Décevant</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small">Commentaire</label>
+          <textarea class="form-control" name="commentaire" rows="3" placeholder="Partagez votre expérience…"></textarea>
+        </div>
+        <button class="btn btn-action">Publier mon avis</button>
+      </form>` : `<p class="text-muted small mb-0"><a href="/connexion.html">Connectez-vous</a> pour laisser un avis.</p>`}
+    </div>`;
+
+  // --- Logique du voyage sur mesure ---
+  const champDepart = document.getElementById('sm-depart');
+  if (champDepart && prixMinimum) {
+    const champRetour = document.getElementById('sm-retour');
+    const champVoyageurs = document.getElementById('sm-voyageurs');
+    const demain = new Date(Date.now() + 86400000).toISOString().substring(0, 10);
+    champDepart.min = demain;
+    champRetour.min = demain;
+
+    // Le retour ne peut pas être avant le départ + total mis à jour en direct
+    champDepart.addEventListener('change', () => { if (champDepart.value) champRetour.min = champDepart.value; });
+    champVoyageurs.addEventListener('input', () => {
+      const nb = Math.max(1, Number(champVoyageurs.value) || 1);
+      document.getElementById('sm-total').textContent = fmtPrix(nb * prixMinimum);
+    });
+
+    const btnSurMesure = document.getElementById('btn-sur-mesure');
+    if (btnSurMesure) btnSurMesure.addEventListener('click', () => {
+      if (!exigerConnexion()) return;
+      if (!champDepart.value || !champRetour.value) return notifier('Choisissez vos dates de départ et de retour', 'warning');
+      if (champRetour.value <= champDepart.value) return notifier('La date de retour doit être après la date de départ', 'warning');
+      demarrerReservation({
+        titre: 'Voyage sur mesure — ' + d.nom,
+        destination: d.nom,
+        pays: d.pays,
+        dateDepart: champDepart.value,
+        dateRetour: champRetour.value,
+        prixParPersonne: prixMinimum,
+        nbVoyageurs: Math.max(1, Number(champVoyageurs.value) || 1),
+        corps: { destination_id: d.id, date_depart: champDepart.value, date_retour: champRetour.value }
+      });
+    });
+  }
+
+  const form = document.getElementById('form-avis');
+  if (form) form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    try {
+      const r = await api('/api/avis', { method: 'POST', body: { destination_id: id, note: fd.get('note'), commentaire: fd.get('commentaire') } });
+      // L'avis part en modération : on remplace le formulaire par le message de confirmation
+      form.outerHTML = `<div class="alert alert-success small mb-0"><i class="bi bi-hourglass-split me-1"></i>${echap(r.message)}</div>`;
+    } catch (err) { notifier(err.message, 'danger'); }
+  });
+}
+</script>
+</body>
+</html>

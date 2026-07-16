@@ -1,0 +1,9 @@
+# Dépendances (se réinstallent avec : npm install)
+node_modules/
+
+# Secrets et configuration locale — NE JAMAIS pousser sur GitHub
+.env
+
+# Fichiers systèmes
+Thumbs.db
+.DS_Store
